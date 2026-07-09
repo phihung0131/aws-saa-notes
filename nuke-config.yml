@@ -1,0 +1,7 @@
+regions:
+  - ap-southeast-2
+  - global
+account-blocklist:
+  - "123456789012" # account production
+accounts:
+  "310103693859": {} # account học, không cần filter gì trong này nữa
