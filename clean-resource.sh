@@ -5,4 +5,5 @@ aws-nuke run --config nuke-config.yml \
   --exclude IAMLoginProfile --exclude IAMUserAccessKey --exclude IAMVirtualMFADevice \
   --exclude IAMGroup --exclude IAMUserGroupAttachment \
   --exclude IAMGroupPolicyAttachment --exclude IAMUserMFADevice \
+  --exclude EC2KeyPair \
   --no-dry-run

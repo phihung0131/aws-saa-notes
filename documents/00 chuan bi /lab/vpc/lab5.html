@@ -3,14 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AWS Lab 5 - VPC Endpoints Visualizer</title>
+    <title>AWS Lab 5 - VPC Endpoints Deep-Dive Visualizer</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
         }
         @keyframes pulse-flow {
             0% { stroke-dashoffset: 24; }
@@ -18,23 +21,32 @@
         }
         .animated-flow {
             stroke-dasharray: 8;
-            animation: pulse-flow 1s linear infinite;
+            animation: pulse-flow 1.2s linear infinite;
+        }
+        .glow-green {
+            filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.6));
+        }
+        .glow-purple {
+            filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.6));
+        }
+        .glow-red {
+            filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.6));
         }
     </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
 
     <!-- Header -->
-    <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-50 px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
         <div class="flex items-center gap-3">
-            <div class="bg-amber-500 text-slate-950 p-2 rounded-lg font-bold text-lg">AWS</div>
+            <div class="bg-gradient-to-tr from-amber-500 to-orange-600 text-slate-950 p-2.5 rounded-xl font-extrabold text-xl shadow-lg shadow-orange-500/10">AWS</div>
             <div>
-                <h1 class="text-xl font-bold tracking-tight">Lab 5: VPC Endpoints (Gateway vs Interface)</h1>
-                <p class="text-xs text-slate-400">Trực quan hóa luồng dữ liệu bảo mật không đi qua Internet</p>
+                <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-slate-100 to-slate-300 bg-clip-text text-transparent">Lab 5 Visualizer: Gateway & Interface Endpoints</h1>
+                <p class="text-xs text-slate-400">Trực quan hóa cấu trúc mạng và luồng dữ liệu bảo mật trong VPC</p>
             </div>
         </div>
         <div class="flex gap-2">
-            <button onclick="resetSimulation()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 transition text-sm font-semibold rounded-lg">
+            <button onclick="resetSimulation()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-sm font-semibold rounded-lg border border-slate-700">
                 Đặt lại mô phỏng
             </button>
         </div>
@@ -43,248 +55,405 @@
     <!-- Main Content Grid -->
     <main class="flex-1 grid grid-cols-1 xl:grid-cols-3 gap-6 p-6">
         
-        <!-- Cột 1 & 2: Sơ đồ tương tác và Mô phỏng -->
+        <!-- Cột 1 & 2: Sơ đồ tương tác và Điều khiển luồng -->
         <div class="xl:col-span-2 flex flex-col gap-6">
             
-            <!-- Bộ điều khiển mô phỏng -->
-            <div class="bg-slate-950/40 border border-slate-800 p-4 rounded-2xl">
-                <h2 class="text-sm font-semibold uppercase tracking-wider text-amber-500 mb-3">Bảng điều khiển kiểm tra kết nối</h2>
+            <!-- Bảng kiểm soát kịch bản mô phỏng -->
+            <div class="bg-slate-900/60 border border-slate-800 p-5 rounded-2xl shadow-xl">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-xs font-bold uppercase tracking-widest text-amber-500">Bảng điều khiển & Kiểm thử kết nối</h2>
+                    <span class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full">Chọn kịch bản bên dưới</span>
+                </div>
+                
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-                    <button onclick="simulate('s3-no-endpoint')" class="p-3 bg-red-950/40 border border-red-900/50 hover:bg-red-900/30 text-red-200 rounded-xl text-left transition flex flex-col justify-between h-24">
-                        <span class="text-xs font-semibold text-red-400">1. S3 (Không Endpoint)</span>
-                        <span class="text-sm font-medium">Test S3 ls</span>
+                    <!-- S3 Không Endpoint -->
+                    <button onclick="simulate('s3-no-endpoint')" class="group p-3 bg-slate-900/40 border border-slate-800 hover:border-red-900/60 hover:bg-red-950/20 text-slate-300 rounded-xl text-left transition flex flex-col justify-between h-28 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-red-600"></div>
+                        <span class="text-[10px] font-bold text-red-400 uppercase tracking-wider block">1. S3 (Chưa có Endpoint)</span>
+                        <span class="text-sm font-bold group-hover:text-red-300 transition">Test aws s3 ls</span>
+                        <span class="text-[10px] text-slate-500">Mô phỏng lỗi timeout</span>
                     </button>
-                    <button onclick="simulate('s3-with-endpoint')" class="p-3 bg-emerald-950/40 border border-emerald-900/50 hover:bg-emerald-900/30 text-emerald-200 rounded-xl text-left transition flex flex-col justify-between h-24">
-                        <span class="text-xs font-semibold text-emerald-400">2. S3 (Có Gateway Endpoint)</span>
-                        <span class="text-sm font-medium">Test S3 ls</span>
+
+                    <!-- S3 Có Gateway Endpoint -->
+                    <button onclick="simulate('s3-with-endpoint')" class="group p-3 bg-slate-900/40 border border-slate-800 hover:border-emerald-900/60 hover:bg-emerald-950/20 text-slate-300 rounded-xl text-left transition flex flex-col justify-between h-28 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
+                        <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block">2. S3 (Gateway Endpoint)</span>
+                        <span class="text-sm font-bold group-hover:text-emerald-300 transition">Test aws s3 ls</span>
+                        <span class="text-[10px] text-slate-400">Định tuyến nội bộ miễn phí</span>
                     </button>
-                    <button onclick="simulate('ssm-no-endpoint')" class="p-3 bg-red-950/40 border border-red-900/50 hover:bg-red-900/30 text-red-200 rounded-xl text-left transition flex flex-col justify-between h-24">
-                        <span class="text-xs font-semibold text-red-400">3. SSM (Không Endpoint)</span>
-                        <span class="text-sm font-medium">Kết nối Session Mgr</span>
+
+                    <!-- SSM Không Endpoint -->
+                    <button onclick="simulate('ssm-no-endpoint')" class="group p-3 bg-slate-900/40 border border-slate-800 hover:border-red-900/60 hover:bg-red-950/20 text-slate-300 rounded-xl text-left transition flex flex-col justify-between h-28 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-red-600"></div>
+                        <span class="text-[10px] font-bold text-red-400 uppercase tracking-wider block">3. SSM (Chưa có Endpoint)</span>
+                        <span class="text-sm font-bold group-hover:text-red-300 transition">Mở Session Manager</span>
+                        <span class="text-[10px] text-slate-500">Mất kết nối Agent</span>
                     </button>
-                    <button onclick="simulate('ssm-with-endpoint')" class="p-3 bg-emerald-950/40 border border-emerald-900/50 hover:bg-emerald-900/30 text-emerald-200 rounded-xl text-left transition flex flex-col justify-between h-24">
-                        <span class="text-xs font-semibold text-emerald-400">4. SSM (Có Interface EP)</span>
-                        <span class="text-sm font-medium">Kết nối Session Mgr</span>
+
+                    <!-- SSM Có Interface Endpoint -->
+                    <button onclick="simulate('ssm-with-endpoint')" class="group p-3 bg-slate-900/40 border border-slate-800 hover:border-purple-900/60 hover:bg-purple-950/20 text-slate-300 rounded-xl text-left transition flex flex-col justify-between h-28 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-purple-500"></div>
+                        <span class="text-[10px] font-bold text-purple-400 uppercase tracking-wider block">4. SSM (Interface/PrivateLink)</span>
+                        <span class="text-sm font-bold group-hover:text-purple-300 transition">Mở Session Manager</span>
+                        <span class="text-[10px] text-slate-400">Đặt ENI nội bộ trong Subnet</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Khung Sơ Đồ SVG Tương tác -->
-            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden min-h-[500px]">
+            <!-- Khung Sơ đồ SVG Tương tác -->
+            <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden min-h-[520px] shadow-2xl">
                 
-                <!-- Trạng thái mô phỏng hiển thị trên sơ đồ -->
-                <div id="sim-status-box" class="absolute top-4 left-4 right-4 bg-slate-900/90 border border-slate-800 px-4 py-3 rounded-xl flex items-center justify-between z-10 hidden">
-                    <div class="flex items-center gap-3">
-                        <span id="sim-badge" class="px-2.5 py-1 text-xs font-bold rounded">STATUS</span>
-                        <p id="sim-text" class="text-sm font-medium"></p>
+                <!-- Trạng thái kết nối hiển thị nổi trên sơ đồ -->
+                <div id="sim-status-box" class="absolute top-4 left-4 right-4 bg-slate-950/95 border border-slate-800 px-5 py-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 z-10 hidden shadow-2xl">
+                    <div class="flex items-start sm:items-center gap-3">
+                        <span id="sim-badge" class="px-2.5 py-1 text-xs font-black rounded tracking-wider shrink-0">STATUS</span>
+                        <p id="sim-text" class="text-xs sm:text-sm font-medium text-slate-200"></p>
                     </div>
-                    <button onclick="closeNotification()" class="text-slate-400 hover:text-white text-xs">Đóng</button>
+                    <button onclick="closeNotification()" class="self-end sm:self-auto text-slate-400 hover:text-white text-xs border border-slate-800 hover:border-slate-700 px-2 py-1 rounded transition">Đóng</button>
                 </div>
 
+                <!-- SVG Diagram -->
                 <div class="w-full max-w-[800px]">
                     <svg viewBox="0 0 800 500" class="w-full h-auto" fill="none" xmlns="http://www.w3.org/2000/svg">
                         
-                        <!-- AWS Cloud Border -->
-                        <rect x="5" y="5" width="790" height="490" rx="20" stroke="#475569" stroke-width="2" stroke-dasharray="4 4" />
-                        <text x="25" y="30" fill="#94a3b8" font-size="12" font-weight="bold">AWS GLOBAL CLOUD</text>
+                        <!-- AWS Global Cloud Border -->
+                        <rect x="5" y="5" width="790" height="490" rx="24" stroke="#334155" stroke-width="2" stroke-dasharray="6 6" />
+                        <rect x="5" y="5" width="160" height="25" rx="6" fill="#1e293b" class="opacity-80" />
+                        <text x="15" y="21" fill="#94a3b8" font-size="11" font-weight="bold" class="tracking-widest uppercase">AWS Global Cloud</text>
 
-                        <!-- OUTSIDE INTERNET (Public S3/SSM API) Zone -->
-                        <rect x="570" y="50" width="200" height="400" rx="16" fill="#1e293b" stroke="#334155" stroke-width="2" />
-                        <text x="590" y="80" fill="#f8fafc" font-size="14" font-weight="bold">AWS Public Zone</text>
-                        <text x="590" y="98" fill="#64748b" font-size="10">(Cần Internet công cộng)</text>
+                        <!-- AWS Public Services Zone (S3 & SSM) -->
+                        <rect x="580" y="50" width="190" height="400" rx="20" fill="#0f172a" stroke="#1e293b" stroke-width="2" />
+                        <text x="600" y="80" fill="#f1f5f9" font-size="13" font-weight="extrabold" class="tracking-wide">AWS Public Zone</text>
+                        <text x="600" y="95" fill="#64748b" font-size="9">(Có IP Public ngoài Internet)</text>
 
-                        <!-- S3 Public Service (Target 1) -->
-                        <g id="node-s3-service" class="cursor-pointer" onclick="showDetails('s3-service')">
-                            <rect x="590" y="130" width="160" height="110" rx="12" fill="#0f172a" stroke="#eab308" stroke-width="2" />
-                            <text x="610" y="160" fill="#f8fafc" font-size="14" font-weight="bold">Amazon S3</text>
-                            <text x="610" y="180" fill="#eab308" font-size="11" font-weight="medium">Object Storage</text>
-                            <text x="610" y="200" fill="#64748b" font-size="10">Địa chỉ: Public IP</text>
-                            <text x="610" y="215" fill="#64748b" font-size="10">Chứa file/dữ liệu</text>
+                        <!-- S3 Public Service -->
+                        <g id="node-s3-service" class="cursor-pointer group" onclick="showDetails('s3-service')">
+                            <rect x="600" y="125" width="150" height="110" rx="14" fill="#17150c" stroke="#eab308" stroke-width="2" class="transition-all hover:fill-amber-950/20" />
+                            <text x="615" y="155" fill="#f8fafc" font-size="14" font-weight="900">Amazon S3</text>
+                            <text x="615" y="175" fill="#eab308" font-size="11" font-weight="bold">Object Storage</text>
+                            <text x="615" y="195" fill="#64748b" font-size="10">Địa chỉ: Public IP</text>
+                            <text x="615" y="212" fill="#475569" font-size="9">s3.amazonaws.com</text>
                         </g>
 
-                        <!-- SSM Public Service (Target 2) -->
+                        <!-- SSM Public Service -->
                         <g id="node-ssm-service" class="cursor-pointer" onclick="showDetails('ssm-service')">
-                            <rect x="590" y="280" width="160" height="130" rx="12" fill="#0f172a" stroke="#a855f7" stroke-width="2" />
-                            <text x="610" y="310" fill="#f8fafc" font-size="14" font-weight="bold">Systems Mgr</text>
-                            <text x="610" y="330" fill="#a855f7" font-size="11" font-weight="medium">SSM API Services</text>
-                            <text x="610" y="350" fill="#64748b" font-size="10">- ssm / ssmmessages</text>
-                            <text x="610" y="365" fill="#64748b" font-size="10">- ec2messages</text>
-                            <text x="610" y="385" fill="#3b82f6" font-size="10" font-weight="bold">Hỗ trợ Session Manager</text>
+                            <rect x="600" y="275" width="150" height="135" rx="14" fill="#150e22" stroke="#a855f7" stroke-width="2" />
+                            <text x="615" y="305" fill="#f8fafc" font-size="14" font-weight="900">AWS SSM</text>
+                            <text x="615" y="325" fill="#a855f7" font-size="11" font-weight="bold">Systems Manager</text>
+                            <text x="615" y="348" fill="#64748b" font-size="9">- ssm API endpoint</text>
+                            <text x="615" y="362" fill="#64748b" font-size="9">- ssmmessages</text>
+                            <text x="615" y="376" fill="#64748b" font-size="9">- ec2messages</text>
                         </g>
 
-                        <!-- VPC BOUNDARY -->
-                        <rect x="30" y="50" width="500" height="400" rx="16" fill="#0f172a" stroke="#3b82f6" stroke-width="2" />
-                        <text x="50" y="80" fill="#3b82f6" font-size="14" font-weight="bold">VPC (Lab5-VPC: 10.0.0.0/16)</text>
+                        <!-- VPC Boundary -->
+                        <rect x="30" y="50" width="510" height="400" rx="20" fill="#0b1329" stroke="#3b82f6" stroke-width="2" />
+                        <text x="50" y="78" fill="#3b82f6" font-size="13" font-weight="900" class="uppercase tracking-wider">VPC (Lab5-VPC | 10.0.0.0/16)</text>
 
-                        <!-- PRIVATE SUBNET BOUNDARY -->
-                        <rect x="50" y="110" width="460" height="310" rx="12" fill="#1e1b4b" stroke="#6366f1" stroke-dasharray="4 4" stroke-width="2" />
-                        <text x="70" y="135" fill="#818cf8" font-size="12" font-weight="bold">Private Subnet (Không có Internet/NAT)</text>
+                        <!-- Private Subnet Boundary -->
+                        <rect x="45" y="105" width="480" height="320" rx="16" fill="#100e2b" stroke="#6366f1" stroke-dasharray="5 5" stroke-width="2" />
+                        <text x="65" y="128" fill="#818cf8" font-size="11" font-weight="bold">Private Subnet (Không Internet Gateway / NAT)</text>
 
-                        <!-- EC2 INSTANCE (The core server) -->
+                        <!-- EC2 Instance Node -->
                         <g id="node-ec2" class="cursor-pointer" onclick="showDetails('ec2')">
-                            <rect x="70" y="160" width="120" height="230" rx="12" fill="#312e81" stroke="#818cf8" stroke-width="2" />
-                            <!-- Icon Server -->
-                            <rect x="90" y="180" width="80" height="15" rx="2" fill="#4f46e5" />
-                            <rect x="90" y="200" width="80" height="15" rx="2" fill="#4f46e5" />
-                            <rect x="90" y="220" width="80" height="15" rx="2" fill="#4f46e5" />
+                            <rect x="65" y="150" width="120" height="240" rx="14" fill="#1e1b4b" stroke="#818cf8" stroke-width="2" />
                             
-                            <text x="85" y="260" fill="#f8fafc" font-size="12" font-weight="bold">EC2 Instance</text>
-                            <text x="85" y="278" fill="#a5b4fc" font-size="10">Private Server</text>
-                            <text x="85" y="295" fill="#a5b4fc" font-size="10">IP: 10.0.x.x</text>
-                            <text x="85" y="320" fill="#10b981" font-size="9" font-weight="bold">IAM: S3-SSM-Role</text>
-                            <text x="85" y="335" fill="#f43f5e" font-size="9" font-weight="bold">SG: Port 443 Only</text>
+                            <!-- Vẽ mô phỏng khay máy chủ -->
+                            <rect x="80" y="170" width="90" height="18" rx="4" fill="#312e81" stroke="#4f46e5" />
+                            <circle cx="92" cy="179" r="3" fill="#10b981" />
+                            <line x1="105" y1="179" x2="160" y2="179" stroke="#4f46e5" stroke-width="3" />
+
+                            <rect x="80" y="195" width="90" height="18" rx="4" fill="#312e81" stroke="#4f46e5" />
+                            <circle cx="92" cy="204" r="3" fill="#10b981" />
+                            <line x1="105" y1="204" x2="160" y2="204" stroke="#4f46e5" stroke-width="3" />
+
+                            <text x="80" y="245" fill="#f8fafc" font-size="12" font-weight="extrabold">EC2 Instance</text>
+                            <text x="80" y="262" fill="#a5b4fc" font-size="10">Private Server</text>
+                            <text x="80" y="278" fill="#64748b" font-size="9">IP: 10.0.1.85</text>
+                            
+                            <!-- IAM Tag -->
+                            <rect x="75" y="300" width="100" height="18" rx="4" fill="#047857" />
+                            <text x="81" y="312" fill="#f0fdf4" font-size="8" font-weight="bold">IAM: SSM-S3-Role</text>
+
+                            <!-- SG Tag -->
+                            <rect x="75" y="325" width="100" height="18" rx="4" fill="#be123c" />
+                            <text x="81" y="337" fill="#fff1f2" font-size="8" font-weight="bold">SG: Inbound 443</text>
+                            
+                            <!-- Status LED -->
+                            <circle id="ec2-agent-led" cx="125" cy="365" r="5" fill="#ef4444" />
+                            <text x="80" y="380" fill="#94a3b8" font-size="8">SSM Agent Status</text>
                         </g>
 
-                        <!-- GATEWAY ENDPOINT (S3) -->
+                        <!-- S3 Gateway Endpoint Node -->
                         <g id="node-gateway" class="cursor-pointer" onclick="showDetails('gateway')">
-                            <rect x="230" y="160" width="120" height="90" rx="12" fill="#1e293b" stroke="#eab308" stroke-width="2" />
-                            <circle cx="290" cy="195" r="18" fill="#eab308" />
-                            <!-- Symbol inside -->
-                            <text x="281" y="201" fill="#0f172a" font-size="18" font-weight="bold">G</text>
-                            <text x="242" y="232" fill="#f8fafc" font-size="11" font-weight="bold">S3 Gateway EP</text>
-                            <text x="248" y="244" fill="#94a3b8" font-size="8">Sửa Route Table (Free)</text>
-                        </g>
-
-                        <!-- INTERFACE ENDPOINTS (SSM PrivateLink) -->
-                        <g id="node-interface" class="cursor-pointer" onclick="showDetails('interface')">
-                            <rect x="380" y="160" width="110" height="230" rx="12" fill="#1e293b" stroke="#a855f7" stroke-width="2" />
+                            <!-- Đường nét vẽ Gateway, khi kích hoạt sẽ sáng viền -->
+                            <rect id="gateway-border" x="225" y="150" width="125" height="100" rx="14" fill="#1e293b" stroke="#475569" stroke-width="2" />
+                            <circle cx="287" cy="190" r="20" fill="#334155" id="gateway-circle" />
+                            <text x="281" y="197" fill="#94a3b8" font-size="20" font-weight="black" id="gateway-letter">G</text>
                             
-                            <!-- Interface 1: ssm -->
-                            <rect x="390" y="180" width="90" height="50" rx="6" fill="#3b0764" stroke="#a855f7" />
-                            <text x="400" y="200" fill="#f8fafc" font-size="10" font-weight="bold">vpce- ssm</text>
-                            <text x="400" y="212" fill="#d8b4fe" font-size="8">IP: 10.0.x.x (ENI)</text>
-                            <text x="400" y="222" fill="#d8b4fe" font-size="8">Port 443 (HTTPS)</text>
-
-                            <!-- Interface 2: ssmmessages -->
-                            <rect x="390" y="245" width="90" height="50" rx="6" fill="#3b0764" stroke="#a855f7" />
-                            <text x="395" y="265" fill="#f8fafc" font-size="10" font-weight="bold">ssmmessages</text>
-                            <text x="395" y="277" fill="#d8b4fe" font-size="8">IP: 10.0.x.y (ENI)</text>
-                            <text x="395" y="287" fill="#d8b4fe" font-size="8">Port 443 (HTTPS)</text>
-
-                            <!-- Interface 3: ec2messages -->
-                            <rect x="390" y="310" width="90" height="55" rx="6" fill="#3b0764" stroke="#a855f7" />
-                            <text x="395" y="330" fill="#f8fafc" font-size="10" font-weight="bold">ec2messages</text>
-                            <text x="395" y="342" fill="#d8b4fe" font-size="8">IP: 10.0.x.z (ENI)</text>
-                            <text x="395" y="352" fill="#d8b4fe" font-size="8">Port 443 (HTTPS)</text>
-
-                            <text x="388" y="382" fill="#a855f7" font-size="8" font-weight="bold">PrivateLink - Có phí</text>
+                            <text x="237" y="228" fill="#f8fafc" font-size="11" font-weight="bold">S3 Gateway EP</text>
+                            <text x="237" y="240" fill="#94a3b8" font-size="8">Cập nhật Route Table</text>
                         </g>
 
-                        <!-- FLOW PATHS (DIAGRAM CONNECTIONS) -->
+                        <!-- Interface Endpoints Node (PrivateLink ENIs) -->
+                        <g id="node-interface" class="cursor-pointer" onclick="showDetails('interface')">
+                            <rect id="interface-border" x="385" y="150" width="120" height="240" rx="14" fill="#1e293b" stroke="#475569" stroke-width="2" />
+                            
+                            <!-- Card mạng ảo 1: vpce-ssm -->
+                            <g id="eni-ssm">
+                                <rect x="395" y="170" width="100" height="50" rx="8" fill="#1c1917" stroke="#475569" stroke-width="1" />
+                                <text x="403" y="188" fill="#e2e8f0" font-size="9" font-weight="bold">ENI: ssm</text>
+                                <text x="403" y="200" fill="#a855f7" font-size="8" font-weight="bold">IP: 10.0.1.50</text>
+                                <text x="403" y="210" fill="#64748b" font-size="7">Port: 443 (HTTPS)</text>
+                            </g>
+
+                            <!-- Card mạng ảo 2: vpce-ssmmessages -->
+                            <g id="eni-ssmmessages">
+                                <rect x="395" y="230" width="100" height="50" rx="8" fill="#1c1917" stroke="#475569" stroke-width="1" />
+                                <text x="403" y="248" fill="#e2e8f0" font-size="9" font-weight="bold">ENI: ssmmess</text>
+                                <text x="403" y="260" fill="#a855f7" font-size="8" font-weight="bold">IP: 10.0.1.51</text>
+                                <text x="403" y="210" fill="#64748b" font-size="7"></text>
+                            </g>
+
+                            <!-- Card mạng ảo 3: vpce-ec2messages -->
+                            <g id="eni-ec2messages">
+                                <rect x="395" y="290" width="100" height="50" rx="8" fill="#1c1917" stroke="#475569" stroke-width="1" />
+                                <text x="403" y="308" fill="#e2e8f0" font-size="9" font-weight="bold">ENI: ec2mess</text>
+                                <text x="403" y="320" fill="#a855f7" font-size="8" font-weight="bold">IP: 10.0.1.52</text>
+                            </g>
+
+                            <text x="395" y="365" fill="#94a3b8" font-size="9" font-weight="bold" class="uppercase">PrivateLink ENIs</text>
+                            <text x="395" y="378" fill="#64748b" font-size="7">Có chi phí / Giờ chạy</text>
+                        </g>
+
+                        <!-- ================= LUỒNG TRAFFIC MÔ PHỎNG ================= -->
                         
-                        <!-- Path: EC2 -> Internet S3 (Blocked!) -->
-                        <path id="flow-s3-blocked" d="M 190,195 L 590,195" stroke="#f43f5e" stroke-width="4" stroke-dasharray="8 8" class="hidden" />
+                        <!-- 1. Đường truyền S3 bị chặn (đứt đoạn, màu đỏ) -->
+                        <path id="flow-s3-blocked" d="M 185,185 L 600,185" stroke="#ef4444" stroke-width="4" stroke-dasharray="6 6" class="hidden" />
                         <g id="blocked-cross-s3" class="hidden">
-                            <circle cx="390" cy="195" r="16" fill="#f43f5e" />
-                            <path d="M 382,187 L 398,203 M 398,187 L 382,203" stroke="#ffffff" stroke-width="3" />
-                            <text x="345" y="225" fill="#f43f5e" font-size="10" font-weight="bold">TIMEOUT (No Route)</text>
+                            <circle cx="390" cy="185" r="16" fill="#ef4444" class="glow-red" />
+                            <path d="M 383,178 L 397,192 M 397,178 L 383,192" stroke="#ffffff" stroke-width="3" />
+                            <text x="325" y="215" fill="#ef4444" font-size="11" font-weight="black">CONNECTED TIMEOUT</text>
                         </g>
 
-                        <!-- Path: EC2 -> Internet SSM (Blocked!) -->
-                        <path id="flow-ssm-blocked" d="M 190,285 L 590,330" stroke="#f43f5e" stroke-width="4" stroke-dasharray="8 8" class="hidden" />
+                        <!-- 2. Đường truyền SSM bị chặn (đứt đoạn, màu đỏ) -->
+                        <path id="flow-ssm-blocked" d="M 185,280 L 600,340" stroke="#ef4444" stroke-width="4" stroke-dasharray="6 6" class="hidden" />
                         <g id="blocked-cross-ssm" class="hidden">
-                            <circle cx="390" cy="307" r="16" fill="#f43f5e" />
-                            <path d="M 382,299 L 398,315 M 398,299 L 382,315" stroke="#ffffff" stroke-width="3" />
-                            <text x="340" y="337" fill="#f43f5e" font-size="10" font-weight="bold">TIMEOUT (No SSH/NAT)</text>
+                            <circle cx="390" cy="310" r="16" fill="#ef4444" class="glow-red" />
+                            <path d="M 383,303 L 397,317 M 397,303 L 383,317" stroke="#ffffff" stroke-width="3" />
+                            <text x="320" y="338" fill="#ef4444" font-size="11" font-weight="black">AGENT UNREACHABLE</text>
                         </g>
 
-                        <!-- Path: EC2 -> Gateway Endpoint -> S3 (Success!) -->
-                        <path id="flow-s3-gateway" d="M 190,210 L 230,210" stroke="#10b981" stroke-width="4" class="hidden" />
-                        <path id="flow-gateway-s3" d="M 350,210 L 590,210" stroke="#10b981" stroke-width="4" class="hidden" />
+                        <!-- 3. Đường truyền S3 thành công qua Gateway Endpoint -->
+                        <path id="flow-s3-gateway" d="M 185,195 L 225,195" stroke="#eab308" stroke-width="4" class="hidden" />
+                        <path id="flow-gateway-s3" d="M 350,195 L 600,195" stroke="#eab308" stroke-width="4" class="hidden" />
                         <g id="success-s3" class="hidden">
-                            <circle cx="470" cy="210" r="16" fill="#10b981" />
-                            <path d="M 464,210 L 468,214 L 476,206" stroke="#ffffff" stroke-width="3" fill="none" />
-                            <text x="410" y="235" fill="#10b981" font-size="11" font-weight="bold">AWS Backbone Network</text>
+                            <circle cx="475" cy="195" r="16" fill="#eab308" class="glow-green" />
+                            <path d="M 469,195 L 473,199 L 481,191" stroke="#0f172a" stroke-width="3" fill="none" />
+                            <text x="415" y="222" fill="#eab308" font-size="10" font-weight="bold">Internal AWS Route</text>
                         </g>
 
-                        <!-- Path: EC2 -> Interface Endpoints -> SSM (Success!) -->
-                        <path id="flow-ec2-interface" d="M 190,295 L 380,295" stroke="#a855f7" stroke-width="4" class="hidden" />
-                        <path id="flow-interface-ssm" d="M 490,295 L 590,345" stroke="#a855f7" stroke-width="4" class="hidden" />
+                        <!-- 4. Đường truyền SSM thành công qua Interface Endpoint -->
+                        <path id="flow-ec2-interface" d="M 185,310 L 385,310" stroke="#a855f7" stroke-width="4" class="hidden" />
+                        <path id="flow-interface-ssm" d="M 505,310 L 600,340" stroke="#a855f7" stroke-width="4" class="hidden" />
                         <g id="success-ssm" class="hidden">
-                            <circle cx="540" cy="320" r="16" fill="#a855f7" />
-                            <path d="M 534,320 L 538,324 L 546,316" stroke="#ffffff" stroke-width="3" fill="none" />
-                            <text x="500" y="295" fill="#a855f7" font-size="11" font-weight="bold">PrivateLink</text>
+                            <circle cx="550" cy="323" r="16" fill="#a855f7" class="glow-purple" />
+                            <path d="M 544,323 L 548,327 L 556,319" stroke="#ffffff" stroke-width="3" fill="none" />
+                            <text x="515" y="302" fill="#a855f7" font-size="10" font-weight="bold">AWS PrivateLink</text>
                         </g>
 
                     </svg>
                 </div>
-                <p class="text-xs text-slate-500 mt-4">💡 Mẹo: Nhấp vào từng thành phần trong sơ đồ để xem vai trò và giải thích chi tiết.</p>
             </div>
+
+            <!-- Bảng định tuyến (Route Table) & Security Group tương tác động -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Route Table Panel -->
+                <div class="bg-slate-900/60 border border-slate-800 p-5 rounded-2xl shadow-lg">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 bg-indigo-500 rounded-full"></span>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Route Table của Private Subnet</h3>
+                        </div>
+                        <span id="rt-status" class="text-[10px] bg-slate-800 text-slate-400 px-2.5 py-0.5 rounded-full font-bold">Mặc định</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-500 text-[10px] uppercase font-bold">
+                                    <th class="py-2 px-3">Destination (Đích đến)</th>
+                                    <th class="py-2 px-3">Target (Cổng đi)</th>
+                                    <th class="py-2 px-3 text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="route-table-rows" class="text-xs code-font text-slate-300">
+                                <tr class="border-b border-slate-800/50">
+                                    <td class="py-2.5 px-3">10.0.0.0/16</td>
+                                    <td class="py-2.5 px-3 text-indigo-400">local</td>
+                                    <td class="py-2.5 px-3 text-right text-emerald-500 font-bold">Active</td>
+                                </tr>
+                                <!-- Hàng S3 Gateway sẽ tự xuất hiện ở đây -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-3 italic">* Giải thích: Gateway Endpoint sẽ trực tiếp thêm một dòng định tuyến hướng S3 Prefix List (`pl-xxxx`) đi qua ID Endpoint của bạn.</p>
+                </div>
+
+                <!-- Security Group & DNS Inspector Panel -->
+                <div class="bg-slate-900/60 border border-slate-800 p-5 rounded-2xl shadow-lg flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="w-2.5 h-2.5 bg-purple-500 rounded-full"></span>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Bác bảo vệ: Security Group & Private DNS</h3>
+                        </div>
+                        
+                        <!-- SG Checker -->
+                        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/80 space-y-2 mb-3">
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-slate-400">Security Group (EC2-Private-SG):</span>
+                                <span id="sg-status" class="text-emerald-500 font-bold">Inbound 443 Allowed</span>
+                            </div>
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-slate-400">Phân giải tên miền (Private DNS):</span>
+                                <span id="dns-status" class="text-slate-500">Mặc định (Public IP)</span>
+                            </div>
+                        </div>
+
+                        <!-- DNS resolution demo -->
+                        <div class="text-[11px] space-y-1 text-slate-400 code-font bg-slate-950 p-2.5 rounded-lg border border-slate-800">
+                            <p class="text-slate-500">// Kết quả nslookup ssm.us-east-1.amazonaws.com:</p>
+                            <p id="dns-resolution">Address: 54.239.20.245 (AWS Public IP)</p>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-2 italic">* Giải thích: Interface Endpoint yêu cầu cấu hình DNS nội bộ để định hướng tên miền dịch vụ AWS về thẳng IP của ENI nội bộ.</p>
+                </div>
+            </div>
+
         </div>
 
-        <!-- Cột 3: Chi tiết component & Checklist -->
+        <!-- Cột 3: Chi tiết kiến thức, Sổ tay Lab & Trắc nghiệm nhanh -->
         <div class="flex flex-col gap-6">
             
-            <!-- Chi tiết tài nguyên được click -->
-            <div class="bg-slate-950 border border-slate-800 p-6 rounded-2xl flex-1 flex flex-col">
-                <h3 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-2">Thông tin tài nguyên</h3>
+            <!-- Tab Navigation -->
+            <div class="bg-slate-900 border border-slate-800 p-1.5 rounded-xl flex gap-1 shadow-lg">
+                <button onclick="switchTab('detail')" id="tab-detail" class="flex-1 py-2 text-center text-xs font-bold rounded-lg transition bg-indigo-600 text-white">
+                    Kiến Thức
+                </button>
+                <button onclick="switchTab('guide')" id="tab-guide" class="flex-1 py-2 text-center text-xs font-bold rounded-lg transition text-slate-400 hover:text-white">
+                    Sổ Tay Lab
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="flex-1 py-2 text-center text-xs font-bold rounded-lg transition text-slate-400 hover:text-white">
+                    Trắc Nghiệm
+                </button>
+            </div>
+
+            <!-- Tab 1: Chi tiết linh hồn bài lab (Default active) -->
+            <div id="panel-detail" class="bg-slate-900/40 border border-slate-800 p-6 rounded-2xl flex-1 flex flex-col shadow-2xl">
+                <h3 class="text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-2">Chi tiết linh hồn của Lab</h3>
+                
                 <div id="comp-detail-placeholder" class="flex-1 flex flex-col justify-center items-center text-center p-6 text-slate-500">
-                    <svg class="w-12 h-12 mb-3 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    <svg class="w-14 h-14 mb-4 text-slate-700 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path>
                     </svg>
-                    <p class="text-sm">Chọn một thành phần trên sơ đồ để xem mục đích thiết kế và ứng dụng thực tế.</p>
+                    <p class="text-sm font-semibold">Nhấp vào một thành phần bất kỳ trên sơ đồ để giải mã bản chất hoạt động của nó!</p>
                 </div>
 
                 <div id="comp-detail-content" class="hidden flex-1 flex flex-col justify-between">
                     <div>
-                        <div class="flex items-center gap-3 mb-3">
-                            <span id="comp-icon-box" class="p-2 rounded-lg text-slate-950 font-bold"></span>
+                        <div class="flex items-center gap-3 mb-4">
+                            <span id="comp-icon-box" class="p-3 rounded-xl text-slate-950 font-black text-lg shadow-md"></span>
                             <div>
-                                <h4 id="comp-name" class="text-lg font-bold">Tên thành phần</h4>
-                                <span id="comp-type" class="text-xs font-semibold px-2 py-0.5 rounded">Loại</span>
+                                <h4 id="comp-name" class="text-lg font-black tracking-tight text-white">Tên thành phần</h4>
+                                <span id="comp-type" class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full">Loại</span>
                             </div>
                         </div>
-                        <div class="border-t border-slate-800 my-4"></div>
+                        <div class="border-t border-slate-800/80 my-4"></div>
                         <div class="space-y-4">
                             <div>
-                                <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wide">Mục đích chính:</h5>
-                                <p id="comp-purpose" class="text-sm text-slate-200 mt-1">Mục đích chính của thành phần...</p>
+                                <h5 class="text-xs font-black text-slate-400 uppercase tracking-wide">Mục đích kỹ thuật:</h5>
+                                <p id="comp-purpose" class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed">Mục đích chính của thành phần...</p>
                             </div>
                             <div>
-                                <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wide">Ẩn dụ thực tế (Dễ nhớ):</h5>
-                                <p id="comp-analogy" class="text-sm text-emerald-400 italic mt-1">Ví dụ ẩn dụ...</p>
+                                <h5 class="text-xs font-black text-emerald-400 uppercase tracking-wide">Ví dụ đời thực (Dễ nhớ nhất):</h5>
+                                <p id="comp-analogy" class="text-xs sm:text-sm text-emerald-300 italic mt-1 leading-relaxed bg-emerald-950/20 p-2.5 rounded-lg border border-emerald-900/30">Ví dụ ẩn dụ...</p>
                             </div>
                             <div>
-                                <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wide">Lưu ý khi làm Lab:</h5>
-                                <p id="comp-notes" class="text-sm text-slate-300 mt-1">Lưu ý quan trọng...</p>
+                                <h5 class="text-xs font-black text-amber-500 uppercase tracking-wide">Lưu ý khi vận hành / Đi phỏng vấn:</h5>
+                                <p id="comp-notes" class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">Lưu ý quan trọng...</p>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Bảng checklist hoàn thành lab -->
-            <div class="bg-slate-950 border border-slate-800 p-6 rounded-2xl">
-                <h3 class="text-sm font-bold uppercase tracking-widest text-amber-500 mb-4">Checklist tiến độ Lab</h3>
-                <div class="space-y-3">
-                    <label class="flex items-start gap-3 p-2 hover:bg-slate-900 rounded-lg cursor-pointer">
-                        <input type="checkbox" class="mt-1 accent-amber-500 rounded" />
-                        <div class="text-xs">
-                            <p class="font-bold">Giai đoạn 1: Tạo VPC và EC2 Private</p>
-                            <span class="text-slate-500">Khởi tạo VPC, Private Subnet, Security Group nhận port 443 và gắn IAM Role cho EC2.</span>
+            <!-- Tab 2: Sổ tay hướng dẫn từng bước -->
+            <div id="panel-guide" class="bg-slate-900/40 border border-slate-800 p-6 rounded-2xl flex-1 flex flex-col hidden shadow-2xl">
+                <h3 class="text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-3">Sổ Tay Triển Khai Lab</h3>
+                <div class="flex-1 overflow-y-auto space-y-4 max-h-[500px] pr-2">
+                    
+                    <div class="border-l-2 border-indigo-500 pl-4 space-y-1">
+                        <span class="text-[10px] text-indigo-400 font-bold block">Bước 1: Cấu hình VPC & Private EC2</span>
+                        <p class="text-xs text-slate-300">Khởi tạo VPC không có Internet Gateway. Gán máy EC2 trong private subnet này kèm IAM Role có quyền truy cập SSM và S3.</p>
+                        <span class="text-[10px] text-slate-500 block">💡 Hãy test thử gõ lệnh lúc này: Gõ <code class="code-font text-red-400">aws s3 ls</code> sẽ bị treo (timeout) ngay lập tức.</span>
+                    </div>
+
+                    <div class="border-l-2 border-purple-500 pl-4 space-y-1">
+                        <span class="text-[10px] text-purple-400 font-bold block">Bước 2: Tạo Interface Endpoints (SSM)</span>
+                        <p class="text-xs text-slate-300">Tạo 3 Interface Endpoint cho: <code class="code-font text-xs">ssm</code>, <code class="code-font text-xs">ssmmessages</code>, và <code class="code-font text-xs">ec2messages</code>.</p>
+                        <p class="text-xs text-slate-400 italic">Nhớ chọn Private DNS = ENABLE, Security Group cho phép cổng 443 từ dải mạng VPC CIDR.</p>
+                    </div>
+
+                    <div class="border-l-2 border-blue-500 pl-4 space-y-1">
+                        <span class="text-[10px] text-blue-400 font-bold block">Bước 3: Kết nối SSM Session Manager</span>
+                        <p class="text-xs text-slate-300">Vào EC2 Console -> Select máy -> Bấm "Connect" -> Chọn Session Manager. Bạn sẽ có cửa sổ terminal điều khiển không cần mở port 22.</p>
+                    </div>
+
+                    <div class="border-l-2 border-amber-500 pl-4 space-y-1">
+                        <span class="text-[10px] text-amber-400 font-bold block">Bước 4: Cấu hình Gateway Endpoint (S3)</span>
+                        <p class="text-xs text-slate-300">Tạo Gateway Endpoint cho dịch vụ <code class="code-font text-xs">s3</code> (type: Gateway). Nhớ chọn gắn vào Route Table của private subnet của bạn.</p>
+                    </div>
+
+                    <div class="border-l-2 border-emerald-500 pl-4 space-y-1">
+                        <span class="text-[10px] text-emerald-400 font-bold block">Bước 5: Kiểm tra thành quả</span>
+                        <p class="text-xs text-slate-300">Quay lại Terminal của Session Manager. Gõ lại lệnh <code class="code-font text-emerald-400">aws s3 ls</code>. Kết quả sẽ trả về tức thì không còn bị treo nữa!</p>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Tab 3: Hệ thống trắc nghiệm nhanh -->
+            <div id="panel-quiz" class="bg-slate-900/40 border border-slate-800 p-6 rounded-2xl flex-1 flex flex-col hidden shadow-2xl">
+                <h3 class="text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-3">Trắc Nghiệm Khắc Sâu Kiến Thức</h3>
+                
+                <div id="quiz-container" class="space-y-4">
+                    <!-- Câu hỏi 1 -->
+                    <div id="q1-block">
+                        <p class="text-xs font-bold text-slate-200">Câu 1: Loại VPC Endpoint nào được AWS cung cấp HOÀN TOÀN MIỄN PHÍ tiền duy trì theo giờ?</p>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <button onclick="checkAnswer(1, 'A')" class="p-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-left text-[11px] transition">A. Interface Endpoint</button>
+                            <button onclick="checkAnswer(1, 'B')" class="p-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-left text-[11px] transition">B. Gateway Endpoint</button>
                         </div>
-                    </label>
-                    <label class="flex items-start gap-3 p-2 hover:bg-slate-900 rounded-lg cursor-pointer">
-                        <input type="checkbox" class="mt-1 accent-amber-500 rounded" />
-                        <div class="text-xs">
-                            <p class="font-bold">Giai đoạn 2: Tạo Interface Endpoints (SSM)</p>
-                            <span class="text-slate-500">Tạo 3 Endpoint: ssm, ssmmessages, ec2messages và cho phép Security Group nhận kết nối.</span>
+                        <p id="ans-feedback-1" class="text-[10px] mt-1 hidden font-bold"></p>
+                    </div>
+
+                    <!-- Câu hỏi 2 -->
+                    <div id="q2-block" class="border-t border-slate-800/60 pt-3">
+                        <p class="text-xs font-bold text-slate-200">Câu 2: Dịch vụ nào bên dưới có thể kết nối thông qua Gateway Endpoint?</p>
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <button onclick="checkAnswer(2, 'A')" class="p-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-left text-[11px] transition">A. Amazon SQS</button>
+                            <button onclick="checkAnswer(2, 'B')" class="p-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-left text-[11px] transition">B. DynamoDB</button>
                         </div>
-                    </label>
-                    <label class="flex items-start gap-3 p-2 hover:bg-slate-900 rounded-lg cursor-pointer">
-                        <input type="checkbox" class="mt-1 accent-amber-500 rounded" />
-                        <div class="text-xs">
-                            <p class="font-bold">Giai đoạn 3: Kết nối Session Manager</p>
-                            <span class="text-slate-500">Vào EC2 Console, bấm Connect bằng SSM Session Manager thành công (Terminal đen).</span>
+                        <p id="ans-feedback-2" class="text-[10px] mt-1 hidden font-bold"></p>
+                    </div>
+
+                    <!-- Câu hỏi 3 -->
+                    <div id="q3-block" class="border-t border-slate-800/60 pt-3">
+                        <p class="text-xs font-bold text-slate-200">Câu 3: Bản chất hoạt động bên dưới hạ tầng của Interface Endpoint là gì?</p>
+                        <div class="grid grid-cols-1 gap-2 mt-2">
+                            <button onclick="checkAnswer(3, 'A')" class="p-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-left text-[11px] transition">A. Tạo một card mạng ảo (ENI) có IP nội bộ trong Subnet</button>
+                            <button onclick="checkAnswer(3, 'B')" class="p-2 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg text-left text-[11px] transition">B. Thêm một dòng định tuyến vào Route Table của VPC</button>
                         </div>
-                    </label>
-                    <label class="flex items-start gap-3 p-2 hover:bg-slate-900 rounded-lg cursor-pointer">
-                        <input type="checkbox" class="mt-1 accent-amber-500 rounded" />
-                        <div class="text-xs">
-                            <p class="font-bold">Giai đoạn 4: Tạo Gateway Endpoint (S3)</p>
-                            <span class="text-slate-500">Tạo Endpoint dạng Gateway cho S3 và tick chọn áp dụng vào Route Table của Subnet.</span>
-                        </div>
-                    </label>
+                        <p id="ans-feedback-3" class="text-[10px] mt-1 hidden font-bold"></p>
+                    </div>
                 </div>
             </div>
 
@@ -294,178 +463,288 @@
 
     <!-- Footer -->
     <footer class="border-t border-slate-800 bg-slate-950 p-4 text-center text-xs text-slate-500">
-        AWS VPC Endpoints Interactive Study Guide &copy; 2026. Thiết kế để hiểu sâu và ghi nhớ lâu hơn.
+        AWS VPC Endpoints Interactive Study Guide &copy; 2026. Thiết kế trực quan hoá tối đa cho Kỹ Sư Cloud.
     </footer>
 
-    <!-- JavaScript xử lý tương tác mô phỏng và hiển thị thông tin -->
+    <!-- JS Logic -->
     <script>
         // Dữ liệu chi tiết các Component
         const componentsData = {
             'ec2': {
                 name: 'Private EC2 Instance',
-                type: 'Computing Node',
-                color: 'bg-indigo-600',
-                purpose: 'Là máy chủ ảo nơi bạn cài đặt mã nguồn ứng dụng. Trong bài lab này, nó nằm ở Private Subnet, không có public IP và không có NAT gateway nhằm tối ưu hóa tính bảo mật doanh nghiệp.',
-                analogy: 'Như một ngôi nhà được xây ở "khu phố kín", người ngoài không thể đột nhập hay tìm thấy, và bản thân người trong nhà cũng không có lối tự đi ra ngoài đường lộ lớn (Internet).',
-                notes: 'Bắt buộc phải gán một IAM Role có đầy đủ quyền SSM và S3. Security Group đi kèm phải cho phép nhận lưu lượng HTTPS (cổng 443) từ bên trong VPC.'
+                type: 'Máy Chủ Điện Toán',
+                color: 'bg-indigo-600 text-white',
+                purpose: 'Là máy chủ ảo nơi bạn cấu hình mã nguồn và ứng dụng. Vì nằm trong Private Subnet (Subnet kín) nên nó không được cấp địa chỉ IP Public và hoàn toàn không có đường đi trực tiếp ra Internet. Điều này giúp ngăn chặn 100% các cuộc tấn công quét cổng từ Internet.',
+                analogy: 'Như một căn phòng được bảo mật kiên cố nằm sâu trong lòng đất của một toà nhà biệt lập. Không ai bên ngoài có thể nhìn thấy hay tìm cách đi vào căn phòng này được.',
+                notes: 'Để máy chủ này có thể giao tiếp với dịch vụ AWS (như S3, SSM), bạn bắt buộc phải gán một IAM Role có đầy đủ các quyền hạn (ví dụ: AmazonSSMManagedInstanceCore) để nó tự chứng thực danh tính nội bộ với AWS.'
             },
             'gateway': {
                 name: 'Gateway Endpoint (S3)',
-                type: 'VPC Endpoint (Free)',
+                type: 'VPC Endpoint (Miễn Phí)',
                 color: 'bg-yellow-500 text-slate-950',
-                purpose: 'Cho phép VPC kết nối thẳng tới Amazon S3 qua đường truyền nội bộ của AWS. Bạn không mất thêm chi phí cho cổng kết nối này. Nó hoạt động bằng cách tự động chèn một bản ghi định tuyến (Route) vào Route Table của subnet.',
-                analogy: 'Như một "đường hầm bí mật" được đào thẳng từ khu phố kín đến kho lương thực S3. Bạn không cần đi ra ngoài đường lớn mà vẫn mang được lương thực về.',
-                notes: 'Khi tạo, bạn bắt buộc phải tích chọn đúng Route Table của subnet chứa EC2. AWS sẽ tự điền dòng Route trỏ tới Prefix list của S3. Không cần đổi cấu hình code trên EC2.'
+                purpose: 'Giải pháp định tuyến thông minh. Nó không cấu hình thêm thiết bị hay tốn thêm IP, mà hoạt động trực tiếp ở tầng bảng định tuyến (Route Table). Khi được tạo, AWS tự động bổ sung dòng định tuyến có đích là dải IP S3 (S3 Prefix List) đi thẳng sang Gateway Endpoint.',
+                analogy: 'Như việc đào một đường hầm cơ học nội bộ nối thẳng từ tầng hầm nhà bạn sang siêu thị S3 bên cạnh. Đường hầm này không mất phí vận hành và không ai bên ngoài biết tới.',
+                notes: 'Gateway Endpoint chỉ hỗ trợ cho 2 dịch vụ duy nhất: Amazon S3 và DynamoDB. Nó hoàn toàn miễn phí và không giới hạn dung lượng hay số lượng kết nối dữ liệu nội bộ.'
             },
             'interface': {
-                name: 'Interface Endpoints (SSM / PrivateLink)',
-                type: 'VPC Endpoint (Paid - ENI)',
-                color: 'bg-purple-600',
-                purpose: 'Đặt trực tiếp các cổng kết nối mạng ảo (Elastic Network Interface - ENI) có IP nội bộ nằm trong subnet của bạn. Tất cả lưu lượng truyền qua đây sẽ đi qua công nghệ PrivateLink cực kỳ an toàn. Có tính phí theo giờ và dung lượng dữ liệu truyền qua.',
-                analogy: 'Như một "Văn phòng đại diện" của trung tâm hành chính SSM được đặt trực tiếp ngay trong khu phố kín của bạn. Bạn chỉ cần bước ra đầu ngõ là nộp được giấy tờ.',
-                notes: 'Để sử dụng Session Manager kết nối terminal mà không cần SSH, bạn bắt buộc phải tạo đầy đủ 3 Interface Endpoint cho 3 dịch vụ: ssm, ssmmessages, và ec2messages.'
+                name: 'Interface Endpoint (SSM / PrivateLink)',
+                type: 'VPC Endpoint (Có Phí)',
+                color: 'bg-purple-600 text-white',
+                purpose: 'AWS sẽ cấp phát trực tiếp các Card mạng ảo (Elastic Network Interface - ENI) có IP nội bộ (ví dụ: 10.0.1.50) nằm ngay trong dải IP Private Subnet của bạn. Sau đó thông qua công nghệ AWS PrivateLink để định tuyến an toàn tới dịch vụ của AWS.',
+                analogy: 'Giống như việc Tòa thị chính thành phố SSM mở một văn phòng đại diện nhỏ ngay trong khuôn viên nội bộ chung cư của bạn. Bạn chỉ cần bước xuống sảnh là làm được thủ tục hành chính.',
+                notes: 'Hầu như tất cả các dịch vụ AWS còn lại đều giao tiếp qua loại Endpoint này. Interface Endpoint tính phí theo giờ chạy (~$0.01/giờ) cộng với phí dung lượng truyền tải qua nó. Hãy xoá chúng ngay sau khi làm xong bài lab!'
             },
             's3-service': {
-                name: 'Amazon S3 (Simple Storage Service)',
+                name: 'Amazon S3 Service',
                 type: 'AWS Public Service',
                 color: 'bg-yellow-500 text-slate-950',
-                purpose: 'Dịch vụ lưu trữ đối tượng toàn cầu của AWS. Mặc dù là dịch vụ công cộng với các Endpoint dạng địa chỉ IP Public ngoài Internet, S3 vẫn có thể giao tiếp nội bộ an toàn qua Gateway Endpoint.',
-                analogy: 'Kho chứa tổng của cả thành phố. Ai cũng có thể gửi đồ tới nếu có thẻ thành viên (IAM permissions) và có đường đi đến đó.',
-                notes: 'Khi chưa cấu hình Gateway Endpoint, lệnh `aws s3 ls` chạy từ Private EC2 sẽ bị treo hoàn toàn do gói tin gửi đi bị lạc đường.'
+                purpose: 'Dịch vụ lưu trữ dữ liệu (Object Storage) cực kỳ phổ biến của AWS. Mặc dù là dịch vụ công cộng nằm ngoài Internet, S3 vẫn được thiết kế để lắng nghe các gói tin nội bộ được chuyển tiếp trực tiếp từ Gateway Endpoint của bạn.',
+                analogy: 'Nhà kho trung tâm khổng lồ của thành phố. Mọi cư dân đều có thể lưu trữ đồ đạc ở đây nếu được cấp khoá (quyền IAM) và biết đường đi tới đó.',
+                notes: 'Khi chưa cấu hình Gateway Endpoint, nếu bạn gõ lệnh kết nối S3 từ subnet kín, hệ thống sẽ cố gắng tìm kiếm S3 ngoài Internet và bị thất bại (Connection Timeout).'
             },
             'ssm-service': {
                 name: 'AWS Systems Manager (SSM)',
                 type: 'AWS Public Service',
-                color: 'bg-purple-600',
-                purpose: 'Dịch vụ quản lý máy chủ trung tâm của AWS. SSM Agent được cài sẵn trong EC2 sẽ liên tục gửi tín hiệu "ping" tới dịch vụ SSM qua mạng để duy trì phiên kết nối điều khiển.',
-                analogy: 'Trụ sở trung tâm điều hành thành phố. Trụ sở này cần giám sát và điều hành ngôi nhà EC2 của bạn từ xa.',
-                notes: 'Mặc dù bạn không mở port 22 (SSH), nhưng thông qua Interface Endpoint, Session Manager vẫn tạo được đường truyền mã hóa 2 chiều an toàn để bạn gõ lệnh.'
+                color: 'bg-purple-600 text-white',
+                purpose: 'Hệ thống quản lý tài nguyên tập trung của AWS. SSM Agent được cài ngầm trên hệ điều hành EC2 của bạn sẽ liên lạc với SSM để nhận các chỉ thị dòng lệnh, cho phép bạn quản trị trực tiếp từ AWS Console mà không cần cắm key SSH.',
+                analogy: 'Bộ chỉ huy trung tâm điều khiển từ xa. Trụ sở này liên tục chờ đợi tín hiệu báo cáo an toàn từ máy chủ của bạn.',
+                notes: 'Để tính năng Session Manager (thiết lập terminal bảo mật) hoạt động thông qua mạng nội bộ, bạn phải đảm bảo tạo đủ bộ 3 Interface Endpoints: ssm, ssmmessages, và ec2messages.'
             }
         };
 
-        // Hàm hiển thị chi tiết component khi click vào Node SVG
+        // Hàm chuyển đổi Tab ở cột thông tin bên phải
+        function switchTab(tabName) {
+            const tabs = ['detail', 'guide', 'quiz'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const panel = document.getElementById(`panel-${t}`);
+                if (t === tabName) {
+                    btn.classList.add('bg-indigo-600', 'text-white');
+                    btn.classList.remove('text-slate-400', 'hover:text-white');
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('bg-indigo-600', 'text-white');
+                    btn.classList.add('text-slate-400', 'hover:text-white');
+                    panel.classList.add('hidden');
+                }
+            });
+        }
+
+        // Hàm hiển thị thông tin khi click vào các Node trong sơ đồ SVG
         function showDetails(compId) {
+            switchTab('detail');
             const placeholder = document.getElementById('comp-detail-placeholder');
             const content = document.getElementById('comp-detail-content');
             const data = componentsData[compId];
 
             if (!data) return;
 
-            // Hiển thị nội dung
             placeholder.classList.add('hidden');
             content.classList.remove('hidden');
 
             document.getElementById('comp-name').innerText = data.name;
             document.getElementById('comp-type').innerText = data.type;
             
-            // Đặt màu cho badge loại component
             const typeBadge = document.getElementById('comp-type');
-            typeBadge.className = `text-xs font-semibold px-2 py-0.5 rounded ${data.color}`;
+            typeBadge.className = `text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${data.color}`;
             
             const iconBox = document.getElementById('comp-icon-box');
-            iconBox.className = `p-2 rounded-lg text-slate-950 font-bold ${data.color}`;
+            iconBox.className = `p-3 rounded-xl text-slate-950 font-black text-lg shadow-md ${data.color}`;
             iconBox.innerText = data.name.substring(0, 2).toUpperCase();
 
             document.getElementById('comp-purpose').innerText = data.purpose;
             document.getElementById('comp-analogy').innerText = data.analogy;
             document.getElementById('comp-notes').innerText = data.notes;
 
-            // Highlight node được click bằng cách đổi độ dày viền (SVG)
+            // Đặt độ dày viền nổi bật cho phần tử được chọn trong SVG
             resetAllBorders();
-            const selectedNode = document.getElementById(`node-${compId}`);
-            if (selectedNode) {
-                selectedNode.querySelector('rect').setAttribute('stroke-width', '4');
+            const selectedBorder = document.getElementById(`${compId}-border`);
+            if (selectedBorder) {
+                selectedBorder.setAttribute('stroke-width', '4');
+                selectedBorder.setAttribute('stroke', '#6366f1');
+            } else {
+                const node = document.getElementById(`node-${compId}`);
+                if (node) {
+                    node.querySelector('rect').setAttribute('stroke-width', '4');
+                }
             }
         }
 
-        // Đặt lại viền mặc định cho các Node trong SVG
+        // Đặt lại viền mặc định cho các phần tử SVG
         function resetAllBorders() {
-            const keys = ['ec2', 'gateway', 'interface', 's3-service', 'ssm-service'];
-            keys.forEach(key => {
-                const node = document.getElementById(`node-${key}`);
+            const svgBorders = ['gateway-border', 'interface-border'];
+            svgBorders.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.setAttribute('stroke-width', '2');
+                    el.setAttribute('stroke', '#475569');
+                }
+            });
+            
+            const nodes = ['ec2', 's3-service', 'ssm-service'];
+            nodes.forEach(id => {
+                const node = document.getElementById(`node-${id}`);
                 if (node) {
                     node.querySelector('rect').setAttribute('stroke-width', '2');
                 }
             });
         }
 
-        // Hàm đóng thông báo mô phỏng
+        // Tắt thông báo trạng thái
         function closeNotification() {
             document.getElementById('sim-status-box').classList.add('hidden');
         }
 
-        // Hàm đặt lại toàn bộ trạng thái mô phỏng đường đi
+        // Đặt lại toàn bộ mô phỏng
         function resetSimulation() {
             closeNotification();
             
-            // Ẩn tất cả đường đi
+            // Ẩn các đường đi động
             const flows = [
                 'flow-s3-blocked', 'blocked-cross-s3',
                 'flow-ssm-blocked', 'blocked-cross-ssm',
                 'flow-s3-gateway', 'flow-gateway-s3', 'success-s3',
                 'flow-ec2-interface', 'flow-interface-ssm', 'success-ssm'
             ];
-            flows.forEach(f => {
-                const el = document.getElementById(f);
+            flows.forEach(id => {
+                const el = document.getElementById(id);
                 if (el) el.classList.add('hidden');
+            });
+
+            // Reset UI bảng định tuyến (Route Table) về mặc định
+            document.getElementById('rt-status').innerText = 'Mặc định';
+            document.getElementById('rt-status').className = 'text-[10px] bg-slate-800 text-slate-400 px-2.5 py-0.5 rounded-full font-bold';
+            document.getElementById('route-table-rows').innerHTML = `
+                <tr class="border-b border-slate-800/50">
+                    <td class="py-2.5 px-3">10.0.0.0/16</td>
+                    <td class="py-2.5 px-3 text-indigo-400">local</td>
+                    <td class="py-2.5 px-3 text-right text-emerald-500 font-bold">Active</td>
+                </tr>
+            `;
+
+            // Reset UI Security Group & DNS
+            document.getElementById('dns-status').innerText = 'Mặc định (Public IP)';
+            document.getElementById('dns-status').className = 'text-slate-500';
+            document.getElementById('dns-resolution').innerText = 'Address: 54.239.20.245 (AWS Public IP)';
+            document.getElementById('ec2-agent-led').setAttribute('fill', '#ef4444');
+
+            // Reset màu sắc các Node Sơ đồ
+            document.getElementById('gateway-border').setAttribute('fill', '#1e293b');
+            document.getElementById('gateway-circle').setAttribute('fill', '#334155');
+            document.getElementById('gateway-letter').setAttribute('fill', '#94a3b8');
+
+            document.getElementById('interface-border').setAttribute('fill', '#1e293b');
+            ['eni-ssm', 'eni-ssmmessages', 'eni-ec2messages'].forEach(id => {
+                document.getElementById(id).querySelector('rect').setAttribute('fill', '#1c1917');
+                document.getElementById(id).querySelector('rect').setAttribute('stroke', '#475569');
             });
         }
 
-        // Hàm chạy mô phỏng luồng kết nối
-        function simulate(type) {
+        // Kích hoạt mô phỏng các kịch bản kết nối mạng
+        function simulate(scenario) {
             resetSimulation();
-
+            
             const statusBox = document.getElementById('sim-status-box');
             const badge = document.getElementById('sim-badge');
             const text = document.getElementById('sim-text');
 
             statusBox.classList.remove('hidden');
 
-            if (type === 's3-no-endpoint') {
-                // Hiển thị đường đi bị chặn tới S3
+            if (scenario === 's3-no-endpoint') {
                 document.getElementById('flow-s3-blocked').classList.remove('hidden');
                 document.getElementById('flow-s3-blocked').classList.add('animated-flow');
                 document.getElementById('blocked-cross-s3').classList.remove('hidden');
 
-                badge.className = 'px-2.5 py-1 text-xs font-bold rounded bg-red-500 text-white';
+                badge.className = 'px-2.5 py-1 text-xs font-black rounded bg-red-600 text-white tracking-widest';
                 badge.innerText = 'CONNECTION TIMEOUT';
-                text.innerText = 'Lệnh `aws s3 ls` bị treo! Do EC2 nằm trong subnet kín, không có Internet để tìm thấy địa chỉ Public IP của S3.';
+                text.innerText = 'Lỗi kết nối! Máy EC2 trong subnet kín đang cố gửi gói tin tới IP Public của S3 ngoài Internet nhưng do không có Internet/NAT Gateway nên gói tin bị đánh rơi.';
                 showDetails('s3-service');
 
-            } else if (type === 's3-with-endpoint') {
-                // Hiển thị đường đi thành công qua Gateway Endpoint
+            } else if (scenario === 's3-with-endpoint') {
+                // Kích hoạt đồ hoạ Gateway Endpoint (chuyển sang màu vàng)
+                document.getElementById('gateway-border').setAttribute('fill', '#2d2509');
+                document.getElementById('gateway-circle').setAttribute('fill', '#eab308');
+                document.getElementById('gateway-letter').setAttribute('fill', '#0f172a');
+
+                // Hiển thị đường dẫn truyền dữ liệu thành công
                 document.getElementById('flow-s3-gateway').classList.remove('hidden');
                 document.getElementById('flow-gateway-s3').classList.remove('hidden');
                 document.getElementById('flow-gateway-s3').classList.add('animated-flow');
                 document.getElementById('success-s3').classList.remove('hidden');
 
-                badge.className = 'px-2.5 py-1 text-xs font-bold rounded bg-emerald-500 text-slate-950';
-                badge.innerText = 'SUCCESS (200 OK)';
-                text.innerText = 'Lệnh `aws s3 ls` chạy thành công mượt mà! Gói tin đi qua Gateway Endpoint, truyền trực tiếp trên mạng nội bộ của AWS.';
+                // Cập nhật Route Table tương tác trực quan
+                document.getElementById('rt-status').innerText = 'Đã cập nhật Endpoint';
+                document.getElementById('rt-status').className = 'text-[10px] bg-yellow-500/20 text-yellow-400 px-2.5 py-0.5 rounded-full font-bold border border-yellow-500/30';
+                document.getElementById('route-table-rows').innerHTML += `
+                    <tr class="border-b border-slate-800/50 bg-yellow-500/5">
+                        <td class="py-2.5 px-3 text-yellow-400">pl-63a5400a (S3 Prefix)</td>
+                        <td class="py-2.5 px-3 text-amber-500">vpce-s3-gateway</td>
+                        <td class="py-2.5 px-3 text-right text-emerald-500 font-bold">Active</td>
+                    </tr>
+                `;
+
+                badge.className = 'px-2.5 py-1 text-xs font-black rounded bg-yellow-500 text-slate-950 tracking-widest';
+                badge.innerText = 'S3 ENDPOINT CONNECTED';
+                text.innerText = 'Thành công! Lệnh `aws s3 ls` thực thi ngay lập tức nhờ dòng định tuyến mới trỏ trực tiếp lưu lượng S3 qua đường hầm Gateway Endpoint miễn phí.';
                 showDetails('gateway');
 
-            } else if (type === 'ssm-no-endpoint') {
-                // Hiển thị đường đi bị chặn tới SSM
+            } else if (scenario === 'ssm-no-endpoint') {
                 document.getElementById('flow-ssm-blocked').classList.remove('hidden');
                 document.getElementById('flow-ssm-blocked').classList.add('animated-flow');
                 document.getElementById('blocked-cross-ssm').classList.remove('hidden');
 
-                badge.className = 'px-2.5 py-1 text-xs font-bold rounded bg-red-500 text-white';
-                badge.innerText = 'UNREACHABLE';
-                text.innerText = 'Không thể kết nối Session Manager! SSM Agent trên EC2 không thể gửi tín hiệu ra ngoài Internet để báo cáo trạng thái.';
+                badge.className = 'px-2.5 py-1 text-xs font-black rounded bg-red-600 text-white tracking-widest';
+                badge.innerText = 'SSM AGENT OFFLINE';
+                text.innerText = 'Kết nối thất bại! SSM Agent cài trên EC2 không thể gửi tín hiệu báo cáo về máy chủ chỉ huy ngoài Internet, dẫn tới Session Manager không thể thiết lập phiên quản trị.';
                 showDetails('ec2');
 
-            } else if (type === 'ssm-with-endpoint') {
-                // Hiển thị đường đi thành công qua Interface Endpoint (PrivateLink)
+            } else if (scenario === 'ssm-with-endpoint') {
+                // Kích hoạt đồ hoạ Interface Endpoint (chuyển sang màu tím)
+                document.getElementById('interface-border').setAttribute('fill', '#241235');
+                ['eni-ssm', 'eni-ssmmessages', 'eni-ec2messages'].forEach(id => {
+                    document.getElementById(id).querySelector('rect').setAttribute('fill', '#3b0764');
+                    document.getElementById(id).querySelector('rect').setAttribute('stroke', '#a855f7');
+                });
+
+                // Chuyển đèn báo Agent trên EC2 sang màu xanh
+                document.getElementById('ec2-agent-led').setAttribute('fill', '#10b981');
+
+                // Hiển thị đường dẫn truyền dữ liệu thành công
                 document.getElementById('flow-ec2-interface').classList.remove('hidden');
                 document.getElementById('flow-interface-ssm').classList.remove('hidden');
                 document.getElementById('flow-interface-ssm').classList.add('animated-flow');
                 document.getElementById('success-ssm').classList.remove('hidden');
 
-                badge.className = 'px-2.5 py-1 text-xs font-bold rounded bg-emerald-500 text-slate-950';
-                badge.innerText = 'CONNECTED';
-                text.innerText = 'Kết nối thành công! Bạn có thể quản trị EC2 thông qua giao diện dòng lệnh web an toàn của SSM Session Manager.';
+                // Cập nhật cấu hình DNS tương tác trực quan
+                document.getElementById('dns-status').innerText = 'Đã bật Private DNS';
+                document.getElementById('dns-status').className = 'text-purple-400 font-bold';
+                document.getElementById('dns-resolution').innerText = 'Address: 10.0.1.50 (VPC Internal IP)';
+
+                badge.className = 'px-2.5 py-1 text-xs font-black rounded bg-purple-500 text-white tracking-widest';
+                badge.innerText = 'SESSION MGR ONLINE';
+                text.innerText = 'Thành công vượt trội! DNS phân giải tên miền SSM về thẳng IP của ENI nội bộ. Bạn có thể mở terminal đen để gõ lệnh trực tiếp ngay từ AWS Console!';
                 showDetails('interface');
+            }
+        }
+
+        // Xử lý logic trắc nghiệm nhanh
+        const correctAnswers = {
+            1: { ans: 'B', explanation: 'Chính xác! Gateway Endpoint hoàn toàn MIỄN PHÍ tiền thuê bao theo giờ. Bạn chỉ có thể dùng nó cho S3 và DynamoDB.' },
+            2: { ans: 'B', explanation: 'Đúng vậy! Gateway Endpoint chỉ hỗ trợ duy nhất cho S3 và DynamoDB. Tất cả các dịch vụ khác như SQS, SSM phải dùng Interface Endpoint.' },
+            3: { ans: 'A', explanation: 'Chính xác! Interface Endpoint (PrivateLink) hoạt động bằng cách cắm các Card mạng ảo (ENI) có IP nội bộ thuộc dải IP của subnet vào trong mạng của bạn.' }
+        };
+
+        function checkAnswer(questionNum, userAns) {
+            const feedback = document.getElementById(`ans-feedback-${questionNum}`);
+            const config = correctAnswers[questionNum];
+
+            feedback.classList.remove('hidden');
+            if (userAns === config.ans) {
+                feedback.className = 'text-[11px] mt-1.5 font-bold text-emerald-400 bg-emerald-950/20 p-2 rounded border border-emerald-900/30';
+                feedback.innerHTML = `✓ ${config.explanation}`;
+            } else {
+                feedback.className = 'text-[11px] mt-1.5 font-bold text-red-400 bg-red-950/20 p-2 rounded border border-red-900/30';
+                feedback.innerHTML = `✗ Sai rồi! Thử suy nghĩ lại và chọn đáp án còn lại xem nhé.`;
             }
         }
     </script>
