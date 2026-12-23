@@ -1,28 +1,28 @@
 # AWS SAA-C03 Study Notes
 
-Tài liệu tự học và lab để thi AWS Certified Solutions Architect Associate (SAA-C03).
+Notes and labs for the AWS Certified Solutions Architect Associate exam (SAA-C03). The notes are in Vietnamese.
 
-## Nội dung
+## Contents
 
-Thư mục `documents/`:
+In `documents/`:
 
-| Phần | Chủ đề |
+| Part | Topic |
 |---|---|
-| 00 | Chuẩn bị, lab EC2 và VPC |
-| 01 | Compute, network |
+| 00 | Setup, EC2 and VPC labs |
+| 01 | Compute and networking |
 | 02 | Storage |
-| 03 | Database, high availability |
-| 04 | Serverless, container |
-| 05 | Security, monitoring, cost |
-| 06 | Migration, disaster recovery |
-| 07 | Infrastructure as Code |
-| 08 | Ôn luyện thi |
+| 03 | Databases and high availability |
+| 04 | Serverless and containers |
+| 05 | Security, monitoring and cost |
+| 06 | Migration and disaster recovery |
+| 07 | Infrastructure as code |
+| 08 | Exam practice |
 
-## Dọn tài nguyên sau khi lab
+## Clean up after a lab
 
-- `check-resource.sh`: liệt kê tài nguyên còn chạy (EC2, EBS, NAT, RDS)
-- `clean-resource.sh`: xóa tài nguyên bằng [aws-nuke](https://github.com/ekristen/aws-nuke), cấu hình trong `nuke-config.yml`
+- `check-resource.sh` lists resources that are still running (EC2, EBS, NAT, RDS).
+- `clean-resource.sh` deletes resources with [aws-nuke](https://github.com/ekristen/aws-nuke), using `nuke-config.yml`.
 
-> **Cẩn thận:** `clean-resource.sh` xóa thật (`--no-dry-run`) và không khôi phục được. Hãy sửa account ID trong `nuke-config.yml`, và chỉ chạy trên tài khoản dùng để học.
+> **Warning:** `clean-resource.sh` runs with `--no-dry-run`, so it deletes resources permanently. Change the account IDs in `nuke-config.yml` first, and only use it on an account meant for learning.
 
-File nén aws-nuke và `LICENSE` trong repo thuộc dự án [ekristen/aws-nuke](https://github.com/ekristen/aws-nuke).
+The aws-nuke archive and `LICENSE` in this repo come from [ekristen/aws-nuke](https://github.com/ekristen/aws-nuke).
